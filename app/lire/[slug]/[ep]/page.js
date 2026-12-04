@@ -4,11 +4,15 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { getDramaBySlug } from '../../../../lib/dramas';
 import { pad } from '../../../../lib/data';
+import { getProgress, saveProgress } from '../../../../lib/library';
+import { useAuth } from '../../../../components/AuthProvider';
 const THEMES = { dark: 'bg-[#0D0D12] text-[#F5F3F0]', sepia: 'bg-[#F4ECD8] text-[#2C221E]', light: 'bg-[#FAFAFA] text-[#18181B]' };
 export default function Reader() {
   const { slug, ep } = useParams(); const n = Number(ep);
+  const { user } = useAuth();
   const [d, setD] = useState(null); const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState('dark'); const [size, setSize] = useState(18); const [pct, setPct] = useState(0);
+  const e = d?.episodes.find((x) => x.n === n);
   useEffect(() => { getDramaBySlug(slug).then((x) => { setD(x); setReady(true); }); }, [slug]);
   useEffect(() => {
     try { const p = JSON.parse(localStorage.getItem('nariva:prefs') || '{}'); if (p.theme) setTheme(p.theme); if (p.size) setSize(p.size); } catch {}
@@ -17,14 +21,27 @@ export default function Reader() {
     if (!ready) return;
     try { const y = Number(localStorage.getItem(`nariva:scroll:${slug}:${n}`)); if (y) window.scrollTo(0, y); } catch {}
   }, [ready, slug, n]);
+  useEffect(() => {
+    if (!ready || !user || !d || !e) return;
+    let local = 0; try { local = Number(localStorage.getItem(`nariva:scroll:${slug}:${n}`)); } catch {}
+    if (local) return;
+    getProgress(user.id).then((rows) => {
+      const r = rows.find((x) => x.drama_id === d.id && x.episode_id === e.id);
+      if (r && r.scroll_percent > 0) { const h = document.documentElement.scrollHeight - innerHeight; window.scrollTo(0, (h * r.scroll_percent) / 100); }
+    });
+  }, [ready, user, d, e, slug, n]);
   useEffect(() => { try { localStorage.setItem('nariva:prefs', JSON.stringify({ theme, size })); } catch {} }, [theme, size]);
   useEffect(() => {
     const onScroll = () => { const h = document.documentElement.scrollHeight - innerHeight; setPct(h > 0 ? Math.min(100, Math.round((scrollY / h) * 100)) : 100);
       try { localStorage.setItem(`nariva:scroll:${slug}:${n}`, String(scrollY)); } catch {} };
     addEventListener('scroll', onScroll, { passive: true }); return () => removeEventListener('scroll', onScroll);
   }, [slug, n]);
+  useEffect(() => {
+    if (!user || !d || !e) return;
+    const t = setTimeout(() => { saveProgress(user.id, d.id, e.id, pct); }, 1500);
+    return () => clearTimeout(t);
+  }, [pct, user, d, e]);
   if (!ready) return <p className="p-8 text-center text-[#A1A1AA]">Chargement…</p>;
-  const e = d?.episodes.find((x) => x.n === n);
   if (!e) return <p className="p-8">Épisode introuvable. <Link href="/" className="underline">Retour à l’accueil</Link></p>;
   const next = d.episodes.find((x) => x.n === n + 1);
   return (
