@@ -1,8 +1,10 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Compass, BookOpen } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import { supabase } from '../lib/supabase';
 const NAV = [
   { href: '/', label: 'Accueil', Icon: Home },
   { href: '/decouvrir', label: 'Découvrir', Icon: Compass },
@@ -11,6 +13,12 @@ const NAV = [
 export default function Shell({ children }) {
   const path = usePathname();
   const { user, loading, signOut } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) { setIsAdmin(false); return; }
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+      .then(({ data }) => setIsAdmin(data?.role === 'admin'));
+  }, [user]);
   if (path.startsWith('/lire')) return children;
   const name = user?.user_metadata?.name || user?.email?.split('@')[0];
   return (
@@ -20,8 +28,11 @@ export default function Shell({ children }) {
         <nav className="hidden md:flex gap-6 text-sm">{NAV.map((n) => <Link key={n.href} href={n.href} className={path === n.href ? '' : 'text-[#A1A1AA]'}>{n.label}</Link>)}</nav>
         <div className="text-xs flex items-center gap-3">
           {loading ? null : user ? (
-            <><span className="text-[#A1A1AA] max-w-[100px] truncate">{name}</span>
-            <button onClick={signOut} className="px-3 py-1.5 rounded-lg border border-[#292933]">Déconnexion</button></>
+            <>
+              {isAdmin && <Link href="/studio" className="px-2.5 py-1.5 rounded-lg border border-[#A855F7]/50 text-[#A855F7] font-semibold">Studio</Link>}
+              <span className="text-[#A1A1AA] max-w-[70px] truncate">{name}</span>
+              <button onClick={signOut} className="px-3 py-1.5 rounded-lg border border-[#292933]">Déconnexion</button>
+            </>
           ) : (
             <Link href="/connexion" className="px-3.5 py-1.5 rounded-lg font-semibold text-white bg-gradient-to-r from-[#7C3AED] to-[#EC4899]">Connexion</Link>
           )}
