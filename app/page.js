@@ -1,8 +1,11 @@
 import Link from 'next/link';
-import { DRAMAS } from '../lib/data';
+import { getDramas } from '../lib/dramas';
 import DramaCard from '../components/DramaCard';
-export default function Home() {
-  const hero = DRAMAS[0];
+export const revalidate = 60;
+export default async function Home() {
+  const dramas = await getDramas();
+  const hero = dramas[0];
+  if (!hero) return <p className="p-8 text-center text-[#A1A1AA]">Aucune histoire publiée pour le moment.</p>;
   return (
     <div className="max-w-6xl mx-auto px-4">
       <section className="py-12">
@@ -11,7 +14,7 @@ export default function Home() {
         <Link href={`/lire/${hero.slug}/1`} className="inline-block mt-6 px-7 py-3.5 rounded-xl font-semibold bg-gradient-to-r from-[#7C3AED] to-[#EC4899]">Lire l’épisode 1</Link>
       </section>
       <h2 className="font-serif text-xl font-bold mb-4">Les histoires du moment</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">{DRAMAS.map((d) => <DramaCard key={d.slug} drama={d} />)}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">{dramas.map((d) => <DramaCard key={d.slug} drama={d} />)}</div>
     </div>
   );
 }
