@@ -9,7 +9,7 @@ import { useAuth } from '../../../../components/AuthProvider';
 const THEMES = { dark: 'bg-[#0D0D12] text-[#F5F3F0]', sepia: 'bg-[#F4ECD8] text-[#2C221E]', light: 'bg-[#FAFAFA] text-[#18181B]' };
 export default function Reader() {
   const { slug, ep } = useParams(); const n = Number(ep);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [d, setD] = useState(null); const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState('dark'); const [size, setSize] = useState(18); const [pct, setPct] = useState(0);
   const e = d?.episodes.find((x) => x.n === n);
@@ -41,8 +41,23 @@ export default function Reader() {
     const t = setTimeout(() => { saveProgress(user.id, d.id, e.id, pct); }, 1500);
     return () => clearTimeout(t);
   }, [pct, user, d, e]);
-  if (!ready) return <p className="p-8 text-center text-[#A1A1AA]">Chargement…</p>;
+  if (!ready || (n > 1 && authLoading)) return <p className="p-8 text-center text-[#A1A1AA]">Chargement…</p>;
   if (!e) return <p className="p-8">Épisode introuvable. <Link href="/" className="underline">Retour à l’accueil</Link></p>;
+  if (n > 1 && !user) {
+    const back = encodeURIComponent(`/lire/${slug}/${n}`);
+    return (
+      <div className="min-h-screen bg-[#0D0D12] text-[#F5F3F0] flex items-center justify-center px-6">
+        <div className="max-w-sm text-center">
+          <p className="text-xs font-bold tracking-[0.2em] text-[#EC4899] uppercase">Épisode {pad(n)} verrouillé</p>
+          <h1 className="font-serif text-2xl font-extrabold mt-3">Vous voulez connaître la suite ?</h1>
+          <p className="text-sm text-[#A1A1AA] mt-3">Créez un compte gratuit pour continuer « {d.title} » et enregistrer votre progression.</p>
+          <Link href={`/connexion?mode=signup&next=${back}`} className="inline-block mt-6 px-7 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#EC4899]">Créer mon compte gratuit</Link>
+          <Link href={`/connexion?next=${back}`} className="block mt-4 text-sm text-[#A855F7]">J’ai déjà un compte</Link>
+          <Link href={`/drama/${slug}`} className="block mt-6 text-xs text-[#A1A1AA]">← Retour à la fiche</Link>
+        </div>
+      </div>
+    );
+  }
   const next = d.episodes.find((x) => x.n === n + 1);
   return (
     <div className={`min-h-screen ${THEMES[theme]}`}>
@@ -58,7 +73,7 @@ export default function Reader() {
         <h1 className="font-serif text-2xl sm:text-4xl font-extrabold text-center mb-8">{e.title}</h1>
         <div className="font-serif space-y-6 leading-[1.85]" style={{ fontSize: size }}>{e.content.map((p, i) => <p key={i} className={p.startsWith('—') ? 'pl-3 border-l-2 border-[#A855F7]/50' : ''}>{p}</p>)}</div>
         <div className="mt-12 text-center">{next
-          ? <Link href={`/lire/${slug}/${next.n}`} className="inline-block px-7 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#EC4899]">Lire l’épisode {pad(next.n)}</Link>
+          ? <Link href={`/lire/${slug}/${next.n}`} className="inline-block px-7 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#EC4899]">{!user ? 'Lire la suite (compte gratuit)' : `Lire l’épisode ${pad(next.n)}`}</Link>
           : <Link href="/decouvrir" className="inline-block px-7 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#EC4899]">Découvrir une autre histoire</Link>}</div>
       </article>
     </div>
