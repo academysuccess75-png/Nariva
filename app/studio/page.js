@@ -69,4 +69,42 @@ export default function Studio() {
       <h1 className="font-serif text-2xl font-extrabold">Studio NARIVA</h1>
       {msg && <p className="mt-3 text-sm text-[#EC4899]">{msg}</p>}
 
-      <h2 className="font-serif text-lg font-bold mt-8
+      <h2 className="font-serif text-lg font-bold mt-8 mb-3">Mes histoires</h2>
+      <div className="space-y-3">{dramas.map((d) => (
+        <div key={d.id} className="p-4 rounded-2xl bg-[#1B1B22] border border-[#292933]">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-semibold text-sm">{d.title}</p>
+            <button onClick={() => setPub('dramas', d.id, !d.is_published)} className={`text-xs px-3 py-1.5 rounded-lg border whitespace-nowrap ${d.is_published ? 'border-emerald-500/50 text-emerald-300' : 'border-[#292933] text-[#A1A1AA]'}`}>{d.is_published ? 'Publié' : 'Brouillon'}</button>
+          </div>
+          <div className="mt-3 space-y-2">{[...d.episodes].sort((a, b) => a.number - b.number).map((x) => (
+            <div key={x.id} className="flex items-center justify-between text-xs text-[#A1A1AA]">
+              <span>Ép. {x.number} — {x.title}</span>
+              <button onClick={() => setPub('episodes', x.id, !x.is_published)} className={x.is_published ? 'text-emerald-300' : ''}>{x.is_published ? 'Publié' : 'Brouillon'}</button>
+            </div>))}</div>
+        </div>))}</div>
+
+      <h2 className="font-serif text-lg font-bold mt-10 mb-3">Nouvelle histoire</h2>
+      <form onSubmit={createDrama} className="space-y-3">
+        <input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Titre" className={input} />
+        <input value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} placeholder="Accroche" className={input} />
+        <input required value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} placeholder="Auteur" className={input} />
+        <input value={f.genres} onChange={(e) => setF({ ...f, genres: e.target.value })} placeholder="Genres séparés par des virgules (Romance, Drame)" className={input} />
+        <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })} className={input}>{Object.keys(THEMES).map((k) => <option key={k}>{k}</option>)}</select>
+        <textarea required rows={4} value={f.synopsis} onChange={(e) => setF({ ...f, synopsis: e.target.value })} placeholder="Synopsis" className={input} />
+        <button className={btn}>Créer en brouillon</button>
+      </form>
+
+      <h2 className="font-serif text-lg font-bold mt-10 mb-3">Nouvel épisode</h2>
+      <form onSubmit={addEpisode} className="space-y-3">
+        <select required value={ep.dramaId} onChange={(e) => setEp({ ...ep, dramaId: e.target.value })} className={input}>
+          <option value="">Choisir l’histoire</option>{dramas.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+        </select>
+        <input required value={ep.title} onChange={(e) => setEp({ ...ep, title: e.target.value })} placeholder="Titre de l’épisode" className={input} />
+        <input value={ep.readTime} onChange={(e) => setEp({ ...ep, readTime: e.target.value })} placeholder="Durée (6 min)" className={input} />
+        <textarea required rows={10} value={ep.content} onChange={(e) => setEp({ ...ep, content: e.target.value })} placeholder="Texte de l’épisode. Un paragraphe par ligne (touche Entrée)." className={`${input} font-serif`} />
+        <label className="flex items-center gap-2 text-sm text-[#A1A1AA]"><input type="checkbox" checked={ep.publish} onChange={(e) => setEp({ ...ep, publish: e.target.checked })} /> Publier tout de suite</label>
+        <button className={btn}>Ajouter l’épisode</button>
+      </form>
+    </div>
+  );
+}
