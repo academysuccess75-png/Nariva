@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDrama, DRAMAS, pad } from '../../../lib/data';
+import { getDramaBySlug } from '../../../lib/dramas';
+import { pad } from '../../../lib/data';
 import DramaCover from '../../../components/DramaCover';
-export const generateStaticParams = () => DRAMAS.map((d) => ({ slug: d.slug }));
-export function generateMetadata({ params }) { const d = getDrama(params.slug); return { title: d ? `${d.title} — NARIVA` : 'NARIVA', description: d?.synopsis }; }
-export default function DramaPage({ params }) {
-  const d = getDrama(params.slug); if (!d) notFound();
+export const revalidate = 60;
+export async function generateMetadata({ params }) { const d = await getDramaBySlug(params.slug); return { title: d ? `${d.title} — NARIVA` : 'NARIVA', description: d?.synopsis }; }
+export default async function DramaPage({ params }) {
+  const d = await getDramaBySlug(params.slug); if (!d) notFound();
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6">
       <DramaCover drama={d} className="w-44 aspect-[2/3] rounded-2xl mx-auto" />
