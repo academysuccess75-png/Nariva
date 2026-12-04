@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 export default function Connexion() {
@@ -10,6 +10,13 @@ export default function Connexion() {
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('mode') === 'signup') setMode('signup');
+  }, []);
+  function goNext() {
+    const next = new URLSearchParams(window.location.search).get('next');
+    router.push(next && next.startsWith('/') ? next : '/');
+  }
   async function submit(e) {
     e.preventDefault(); setBusy(true); setMsg('');
     const res = mode === 'login'
@@ -18,7 +25,7 @@ export default function Connexion() {
     setBusy(false);
     if (res.error) { setMsg(res.error.message); return; }
     if (mode === 'signup' && !res.data.session) { setMsg('Compte créé. Vérifiez votre email pour confirmer.'); return; }
-    router.push('/');
+    goNext();
   }
   const input = 'w-full px-4 py-3 rounded-xl bg-[#1B1B22] border border-[#292933] text-sm';
   return (
