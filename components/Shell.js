@@ -1,9 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass } from 'lucide-react';
+import { Home, Compass, BookOpen } from 'lucide-react';
 import { useAuth } from './AuthProvider';
-const NAV = [{ href: '/', label: 'Accueil', Icon: Home }, { href: '/decouvrir', label: 'Découvrir', Icon: Compass }];
+const NAV = [
+  { href: '/', label: 'Accueil', Icon: Home },
+  { href: '/decouvrir', label: 'Découvrir', Icon: Compass },
+  { href: '/bibliotheque', label: 'Bibliothèque', Icon: BookOpen },
+];
 export default function Shell({ children }) {
   const path = usePathname();
   const { user, loading, signOut } = useAuth();
