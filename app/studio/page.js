@@ -12,6 +12,7 @@ const btn = 'px-5 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r 
 const small = 'text-xs px-3 py-1.5 rounded-lg border border-[#292933] whitespace-nowrap';
 const toList = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 const toParas = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+const contentOf = (x) => { const c = x.episode_content; const row = Array.isArray(c) ? c[0] : c; return (row && row.content) || []; };
 
 export default function Studio() {
   const { user, loading } = useAuth();
@@ -26,7 +27,7 @@ export default function Studio() {
 
   async function load() {
     const { data } = await supabase.from('dramas')
-      .select('id,slug,title,tagline,synopsis,author_name,genres,theme,is_published,episodes(id,number,title,read_time,content,is_published)')
+      .select('id,slug,title,tagline,synopsis,author_name,genres,theme,is_published,episodes(id,number,title,read_time,is_published,episode_content(content))')
       .order('created_at', { ascending: false });
     setDramas(data || []);
   }
@@ -80,23 +81,26 @@ export default function Studio() {
   async function addEpisode(e) {
     e.preventDefault(); setMsg('');
     const number = Math.max(0, ...current.episodes.map((x) => x.number)) + 1;
-    const { error } = await supabase.from('episodes').insert({
-      drama_id: current.id, number, title: ep.title.trim(), read_time: ep.readTime,
-      content: toParas(ep.content), is_published: ep.publish,
-    });
+    const { data, error } = await supabase.from('episodes').insert({
+      drama_id: current.id, number, title: ep.title.trim(), read_time: ep.readTime, is_published: ep.publish,
+    }).select('id').single();
     if (error) return setMsg(error.message);
+    const r = await supabase.from('episode_content').insert({ episode_id: data.id, content: toParas(ep.content) });
+    if (r.error) { await supabase.from('episodes').delete().eq('id', data.id); return setMsg(r.error.message); }
     setEp({ ...ep, title: '', content: '' });
     setMsg(`Épisode ${number} ajouté${ep.publish ? ' et publié' : ' en brouillon'}.`);
     load();
   }
   function editEpisode(x) {
-    setXf({ id: x.id, title: x.title, readTime: x.read_time || '', content: (x.content || []).join('\n\n') });
+    setXf({ id: x.id, title: x.title, readTime: x.read_time || '', content: contentOf(x).join('\n\n') });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   async function saveEpisode(e) {
     e.preventDefault(); setMsg('');
-    const { error } = await supabase.from('episodes').update({ title: xf.title.trim(), read_time: xf.readTime, content: toParas(xf.content) }).eq('id', xf.id);
-    if (error) return setMsg(error.message);
+    const a = await supabase.from('episodes').update({ title: xf.title.trim(), read_time: xf.readTime }).eq('id', xf.id);
+    if (a.error) return setMsg(a.error.message);
+    const b = await supabase.from('episode_content').upsert({ episode_id: xf.id, content: toParas(xf.content) });
+    if (b.error) return setMsg(b.error.message);
     setXf(null); setMsg('Épisode enregistré.'); load();
   }
   async function deleteEpisode(d, x) {
@@ -183,7 +187,10 @@ export default function Studio() {
   return (
     <div className="max-w-2xl mx-auto px-4 pt-6 pb-10">
       <h1 className="font-serif text-2xl font-extrabold">Studio NARIVA</h1>
-      <Link href="/studio/couvertures" className="text-xs text-[#A855F7] underline">Gérer les couvertures</Link>
+      <div className="flex gap-4">
+        <Link href="/studio/couvertures" className="text-xs text-[#A855F7] underline">Gérer les couvertures</Link>
+        <Link href="/studio/stats" className="text-xs text-[#A855F7] underline">Statistiques</Link>
+      </div>
       {msg && <p className="mt-3 text-sm text-[#EC4899]">{msg}</p>}
 
       <h2 className="font-serif text-lg font-bold mt-8 mb-3">Mes histoires</h2>
