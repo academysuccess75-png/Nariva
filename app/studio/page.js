@@ -186,4 +186,33 @@ export default function Studio() {
       <Link href="/studio/couvertures" className="text-xs text-[#A855F7] underline">Gérer les couvertures</Link>
       {msg && <p className="mt-3 text-sm text-[#EC4899]">{msg}</p>}
 
-      <h2 className="font-serif text-lg font-bold mt-8 mb-3">
+      <h2 className="font-serif text-lg font-bold mt-8 mb-3">Mes histoires</h2>
+      <div className="space-y-3">{dramas.map((d) => (
+        <div key={d.id} className="p-4 rounded-2xl bg-[#1B1B22] border border-[#292933]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold text-sm">{d.title}</p>
+              <p className="text-xs text-[#A1A1AA] mt-1">{d.episodes.length} épisode{d.episodes.length > 1 ? 's' : ''}</p>
+            </div>
+            <span className={`text-[11px] ${d.is_published ? 'text-emerald-300' : 'text-[#A1A1AA]'}`}>{d.is_published ? 'Publié' : 'Brouillon'}</span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={() => openDrama(d)} className={`${small} border-[#A855F7]/50 text-[#A855F7]`}>Modifier</button>
+            <button onClick={() => setPub('dramas', d.id, !d.is_published)} className={small}>{d.is_published ? 'Dépublier' : 'Publier'}</button>
+            <button onClick={() => deleteDrama(d)} className={`${small} text-[#EC4899]`}>Supprimer</button>
+          </div>
+        </div>))}</div>
+
+      <h2 className="font-serif text-lg font-bold mt-10 mb-3">Nouvelle histoire</h2>
+      <form onSubmit={createDrama} className="space-y-3">
+        <input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Titre" className={input} />
+        <input value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} placeholder="Accroche" className={input} />
+        <input required value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} placeholder="Auteur" className={input} />
+        <input value={f.genres} onChange={(e) => setF({ ...f, genres: e.target.value })} placeholder="Genres séparés par des virgules (Romance, Drame)" className={input} />
+        <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })} className={input}>{Object.keys(THEMES).map((k) => <option key={k}>{k}</option>)}</select>
+        <textarea required rows={4} value={f.synopsis} onChange={(e) => setF({ ...f, synopsis: e.target.value })} placeholder="Synopsis" className={input} />
+        <button className={btn}>Créer en brouillon</button>
+      </form>
+    </div>
+  );
+}
